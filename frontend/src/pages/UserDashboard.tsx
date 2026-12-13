@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import QRCode from 'qrcode';
 import QrModal from '../components/QrModal';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -147,8 +146,14 @@ const UserDashboard = () => {
   };
 
   const showQr = async (vehicle: VehicleRecord) => {
-    const dataUrl = await QRCode.toDataURL(vehicle.shareUrl, { width: 320 });
-    setQrUrl(dataUrl);
+    try {
+      const { default: QRCode } = await import('qrcode');
+      const dataUrl = await QRCode.toDataURL(vehicle.shareUrl, { width: 320 });
+      setQrUrl(dataUrl);
+    } catch {
+      setToast('二维码生成失败，请重试');
+      setTimeout(() => setToast(null), 3000);
+    }
   };
 
   const notifyTypeOptions = useMemo(() => types, [types]);

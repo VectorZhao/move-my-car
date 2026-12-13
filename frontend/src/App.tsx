@@ -1,10 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import UserDashboard from './pages/UserDashboard';
-import AdminDashboard from './pages/AdminDashboard';
 import PublicVehiclePage from './pages/PublicVehiclePage';
 import { useAuth } from './context/AuthContext';
-import { Role } from './types';
+import type { Role } from './types';
 import LoginPage from './pages/LoginPage';
+
+const UserDashboard = lazy(() => import('./pages/UserDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 const ProtectedRoute: React.FC<{ children: JSX.Element; role?: Role }> = ({ children, role }) => {
   const { isAuthenticated, user, initialized } = useAuth();
@@ -23,7 +25,15 @@ const ProtectedRoute: React.FC<{ children: JSX.Element; role?: Role }> = ({ chil
     return <Navigate to={role === 'ADMIN' ? '/admin/login' : '/dashboard'} replace state={{ from: location, message: '请使用管理员账号登录' }} />;
   }
 
-  return children;
+  return (
+    <Suspense fallback={
+      <div className="main-content">
+        <div className="glass-card" role="status">正在加载控制台…</div>
+      </div>
+    }>
+      {children}
+    </Suspense>
+  );
 };
 
 const HomeRedirect = () => {
