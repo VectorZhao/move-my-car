@@ -1,7 +1,8 @@
-import { FormEvent, useMemo, useState } from 'react';
-import { useLocation, useNavigate, Location } from 'react-router-dom';
+import { FormEvent, useState } from 'react';
+import { Link, useLocation, useNavigate, Location } from 'react-router-dom';
 import { loginRequest } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
+import { Brand, Feedback, Icon, ParkingArt } from '../components/Interface';
 
 type LoginMode = 'user' | 'admin';
 
@@ -14,7 +15,7 @@ const LoginPage: React.FC<{ mode?: LoginMode }> = ({ mode = 'user' }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const message = (location.state as { message?: string } | undefined)?.message;
-  const isAdminMode = useMemo(() => mode === 'admin', [mode]);
+  const isAdminMode = mode === 'admin';
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -37,32 +38,33 @@ const LoginPage: React.FC<{ mode?: LoginMode }> = ({ mode = 'user' }) => {
   };
 
   return (
-    <div className="main-content">
-      <div className="glass-card" style={{ width: '100%', maxWidth: 420 }}>
-        <p style={{ letterSpacing: '0.4em', color: '#8f9ff5', textTransform: 'uppercase', fontSize: '0.75rem', marginBottom: '0.4rem' }}>
-          🚗 MOVE MY CAR
-        </p>
-        <h2 style={{ marginTop: 0 }}>{isAdminMode ? '管理员登录' : '欢迎回来'}</h2>
-        <p style={{ color: 'rgba(255,255,255,0.7)' }}>
-          {isAdminMode ? '仅管理员可访问后台控制台。' : '登录你的挪车控制台，管理员可添加车主账号。'}
-        </p>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.5rem' }}>
-          <label>
-            <span>账号</span>
-            <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={isAdminMode ? 'admin' : '示例：yourname'} autoComplete="username" required type="text" />
-          </label>
-          <label>
-            <span>密码</span>
-            <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="••••••••" autoComplete="current-password" required />
-          </label>
-          {error && <div style={{ color: '#ff6b81' }}>{error}</div>}
-          {message && <div style={{ color: 'rgba(255,255,255,0.7)' }}>{message}</div>}
-          <button className="primary" disabled={loading} type="submit">
-            {loading ? '正在登录...' : '进入系统'}
-          </button>
-        </form>
-      </div>
-    </div>
+    <main className="signin-shell">
+      <section className="signin-poster" aria-label="挪一下">
+        <Brand />
+        <div className="poster-copy">
+          <span className="eyebrow"><span className="status-dot" /> PARKING ASSIST</span>
+          <p>挪个车，<br />不用干等<span>。</span></p>
+          <span>车窗贴一张码，路人就能联系车主。</span>
+        </div>
+        <ParkingArt />
+      </section>
+      <section className="signin-side">
+        <div className="signin-form">
+          <div className="mobile-brand"><Brand /></div>
+          <span className="eyebrow"><Icon name={isAdminMode ? 'lock' : 'car'} size={17} /> {isAdminMode ? '管理后台' : '车主入口'}</span>
+          <h1>{isAdminMode ? '管理员登录' : '欢迎回来'}</h1>
+          <p className="muted">{isAdminMode ? '登录后管理车辆、分享链接和账号。' : '登录后管理车辆、通知方式和车窗二维码。'}</p>
+          <form className="stack-form" onSubmit={handleSubmit}>
+            <label><span>账号</span><input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={isAdminMode ? '管理员账号' : '请输入车主账号'} autoComplete="username" autoCapitalize="none" required /></label>
+            <label><span>密码</span><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="请输入密码" autoComplete="current-password" required /></label>
+            {error && <Feedback tone="error">{error}</Feedback>}
+            {!error && message && <Feedback>{message}</Feedback>}
+            <button className="btn btn-primary" disabled={loading} type="submit">{loading ? '正在登录…' : '登录'}<Icon name="arrow" /></button>
+          </form>
+          <p className="signin-switch"><Link to={isAdminMode ? '/login' : '/admin/login'}>{isAdminMode ? '返回车主登录' : '管理员入口'} <Icon name="arrow" size={15} /></Link></p>
+        </div>
+      </section>
+    </main>
   );
 };
 

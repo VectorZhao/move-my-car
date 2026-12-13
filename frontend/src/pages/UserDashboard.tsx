@@ -1,5 +1,6 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import QrModal from '../components/QrModal';
+import { Brand, Feedback, Icon, Plate } from '../components/Interface';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchVehicles,
@@ -34,6 +35,14 @@ const UserDashboard = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [garageError, setGarageError] = useState<string | null>(null);
+  const [busyVehicle, setBusyVehicle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [pwdOld, setPwdOld] = useState('');
   const [pwdNew, setPwdNew] = useState('');
   const [pwdSaving, setPwdSaving] = useState(false);
@@ -71,7 +80,7 @@ const UserDashboard = () => {
         setVehicles(vehicleList);
         setForm((prev) => ({ ...prev, notifyType: typeOptions[0]?.id ?? 'BARK' }));
       } catch (err) {
-        setError(err instanceof Error ? err.message : '加载车辆失败');
+        setGarageError(err instanceof Error ? err.message : '加载车辆失败');
       } finally {
         setLoading(false);
       }
@@ -88,6 +97,7 @@ const UserDashboard = () => {
     event.preventDefault();
     setSaving(true);
     setError(null);
+    setSuccess(null);
     try {
       if (editingId) {
         const updated = await updateVehicle(editingId, form);
@@ -108,6 +118,9 @@ const UserDashboard = () => {
 
   const beginEdit = (vehicle: VehicleRecord) => {
     setEditingId(vehicle.id);
+    setError(null);
+    setSuccess(null);
+    document.getElementById('vehicle-form')?.scrollIntoView({ block: 'start' });
     setForm({
       label: vehicle.label ?? '',
       carPlate: vehicle.carPlate,
@@ -119,29 +132,50 @@ const UserDashboard = () => {
     });
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('确定要删除该车辆么？')) return;
-    await deleteVehicle(id);
-    setVehicles((prev) => prev.filter((item) => item.id !== id));
+  const updateGarage = async (id: string, action: () => Promise<void>) => {
+    if (busyVehicle) return;
+    setBusyVehicle(id);
+    setGarageError(null);
+    try {
+      await action();
+    } catch (err) {
+      setGarageError(err instanceof Error ? err.message : '操作失败，请重试。');
+    } finally {
+      setBusyVehicle(null);
+    }
   };
 
-  const handleRegenerate = async (id: string) => {
-    const updated = await regenerateShareCode(id);
-    setVehicles((prev) => prev.map((item) => (item.id === id ? updated : item)));
+  const handleDelete = (id: string) => {
+    if (!confirm('删除这辆车？现有挪车二维码将失效。')) return;
+    void updateGarage(id, async () => {
+      await deleteVehicle(id);
+      setVehicles((prev) => prev.filter((item) => item.id !== id));
+      if (editingId === id) resetForm();
+    });
   };
 
-  const handleToggle = async (vehicle: VehicleRecord, field: 'notifyEnabled' | 'callEnabled') => {
-    const updated = await updateVehicle(vehicle.id, { [field]: !vehicle[field] });
-    setVehicles((prev) => prev.map((item) => (item.id === vehicle.id ? updated : item)));
+  const handleRegenerate = (id: string) => {
+    if (!confirm('重置挪车链接？已打印的二维码将失效。')) return;
+    void updateGarage(id, async () => {
+      const updated = await regenerateShareCode(id);
+      setVehicles((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      setToast('挪车链接已重置，请重新打印二维码。');
+    });
+  };
+
+  const handleToggle = (vehicle: VehicleRecord, field: 'notifyEnabled' | 'callEnabled') => {
+    void updateGarage(vehicle.id, async () => {
+      const updated = await updateVehicle(vehicle.id, { [field]: !vehicle[field] });
+      setVehicles((prev) => prev.map((item) => (item.id === vehicle.id ? updated : item)));
+    });
   };
 
   const handleCopy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
       setToast('链接已复制');
-      setTimeout(() => setToast(null), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '复制失败');
+      setGarageError(err instanceof Error ? err.message : '复制失败');
     }
   };
 
@@ -151,244 +185,83 @@ const UserDashboard = () => {
       const dataUrl = await QRCode.toDataURL(vehicle.shareUrl, { width: 320 });
       setQrUrl(dataUrl);
     } catch {
-      setToast('二维码生成失败，请重试');
-      setTimeout(() => setToast(null), 3000);
+      setGarageError('二维码生成失败，请刷新页面后重试。');
     }
   };
 
-  const notifyTypeOptions = useMemo(() => types, [types]);
-  const currentType = useMemo(() => notifyTypeOptions.find((t) => t.id === form.notifyType), [notifyTypeOptions, form.notifyType]);
+  const currentType = types.find((type) => type.id === form.notifyType);
 
   return (
-    <div className="main-content" style={{ alignItems: 'flex-start' }}>
-      {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '1.5rem',
-            right: '1.5rem',
-            background: 'rgba(15, 23, 42, 0.88)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            color: '#e8f4ff',
-            padding: '0.75rem 1.1rem',
-            borderRadius: 12,
-            boxShadow: '0 20px 60px rgba(0,0,0,0.35)',
-            zIndex: 10000
-          }}
-        >
-          {toast}
-        </div>
-      )}
-      <div style={{ width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <header className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <p style={{ letterSpacing: '0.4em', color: '#8f9ff5', textTransform: 'uppercase', fontSize: '0.75rem', marginBottom: '0.4rem' }}>Control Center</p>
-            <h2 style={{ margin: 0 }}>你好，{user?.name ?? '车主'}</h2>
-            <p style={{ margin: 0, color: 'rgba(255,255,255,0.7)' }}>添加你的车辆，配置通知渠道，生成分享链接贴在车上。</p>
-          </div>
-          <button className="primary" style={{ background: 'rgba(255,255,255,0.08)' }} onClick={logout}>
-            退出登录
-          </button>
-        </header>
-
-        <section className="glass-card">
-          <h3 style={{ marginTop: 0 }}>{editingId ? '编辑车辆' : '添加车辆'}</h3>
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: '1rem' }}>
-            <label>
-              <span>车辆备注（可选）</span>
-              <input value={form.label} onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))} placeholder="地库 A3" />
-            </label>
-            <label>
-              <span>车牌号</span>
-              <input value={form.carPlate} onChange={(e) => setForm((prev) => ({ ...prev, carPlate: e.target.value }))} required placeholder="粤CF12345" />
-            </label>
-            <label>
-              <span>联系电话</span>
-              <input value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} required placeholder="138****0000" />
-            </label>
-            <label>
-              <span>通知方式</span>
-              <select value={form.notifyType} onChange={(e) => setForm((prev) => ({ ...prev, notifyType: e.target.value }))}>
-                {notifyTypeOptions.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label style={{ gridColumn: '1 / -1' }}>
-              <span>通知配置</span>
-              <input
-                value={form.notifyConfig}
-                onChange={(e) => setForm((prev) => ({ ...prev, notifyConfig: e.target.value }))}
-                required
-                placeholder="例如：token|sound|url|level|volume|call"
-              />
-            </label>
-            <label>
-              <span>消息通知</span>
-              <div onClick={() => toggleField('notifyEnabled', !form.notifyEnabled)} className={`switch ${form.notifyEnabled ? 'on' : ''}`} role="button" aria-label="消息通知开关" />
-            </label>
-            <label>
-              <span>电话通知</span>
-              <div onClick={() => toggleField('callEnabled', !form.callEnabled)} className={`switch ${form.callEnabled ? 'on' : ''}`} role="button" aria-label="电话通知开关" />
-            </label>
-            {error && (
-              <div style={{ gridColumn: '1 / -1', color: '#ff6b81' }}>{error}</div>
-            )}
-            {success && (
-              <div style={{ gridColumn: '1 / -1', color: '#7ed957' }}>{success}</div>
-            )}
-            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '1rem' }}>
-              <button className="primary" type="submit" disabled={saving}>
-                {saving ? '保存中...' : editingId ? '保存变更' : '添加车辆'}
-              </button>
-              {editingId && (
-                <button
-                  type="button"
-                  style={{ color: '#9fe5ff', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '999px', padding: '0 1.5rem' }}
-                  onClick={resetForm}
-                >
-                  取消编辑
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
-
-        <section className="glass-card">
-          <h3 style={{ marginTop: 0 }}>账号安全</h3>
-          <form onSubmit={handlePasswordChange} style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: '1rem' }}>
-            <label>
-              <span>当前密码</span>
-              <input type="password" value={pwdOld} onChange={(e) => setPwdOld(e.target.value)} placeholder="请输入当前密码" required />
-            </label>
-            <label>
-              <span>新密码</span>
-              <input type="password" value={pwdNew} onChange={(e) => setPwdNew(e.target.value)} placeholder="至少 6 位" required />
-            </label>
-            {pwdMsg && (
-              <div style={{ gridColumn: '1 / -1', color: pwdMsg.includes('已') ? '#7ed957' : '#ff6b81' }}>{pwdMsg}</div>
-            )}
-            <div style={{ gridColumn: '1 / -1' }}>
-              <button className="primary" type="submit" disabled={pwdSaving}>
-                {pwdSaving ? '保存中...' : '修改密码'}
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section className="glass-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ marginTop: 0 }}>我的车辆</h3>
-            <span style={{ color: 'rgba(255,255,255,0.65)' }}>{vehicles.length} 台</span>
-          </div>
-          {loading ? (
-            <p>数据加载中...</p>
-          ) : vehicles.length === 0 ? (
-            <p style={{ color: 'rgba(255,255,255,0.6)' }}>尚未添加车辆。</p>
+    <main className="workspace">
+      <header className="workspace-header"><Brand /><div className="actions"><span className="tag workspace-role">车主管理</span><button className="btn btn-ghost" onClick={logout}>退出登录</button></div></header>
+      <section className="workspace-hero">
+        <div><span className="eyebrow"><span className="status-dot" /> 我的车库</span><h1>你好，{user?.name ?? '车主'}</h1><p>管理你车窗上的挪车码，决定路人怎么联系你。</p></div>
+        <a className="btn btn-accent" href="#vehicle-form"><Icon name="plus" /> 添加车辆</a>
+        <div className="hero-road" aria-hidden="true"><Icon name="car" size={102} /></div>
+      </section>
+      {toast && <div className="toast"><Feedback tone="success">{toast}</Feedback></div>}
+      <div className="garage-layout">
+        <section className="garage-board" aria-labelledby="garage-title">
+          <div className="section-head"><div><span className="eyebrow">GARAGE</span><h2 id="garage-title">我的车辆</h2></div><span className="tag">{loading ? '载入中' : `${vehicles.length} 台`}</span></div>
+          {garageError && <Feedback tone="error">{garageError}</Feedback>}
+          {loading ? <div className="empty-state" role="status">正在加载车辆…</div> : vehicles.length === 0 ? (
+            <div className="empty-state"><span className="state-icon"><Icon name="car" size={27} /></span><strong>还没有车辆</strong><p>添加第一辆车，就可以生成车窗挪车码。</p><a className="btn btn-secondary" href="#vehicle-form">添加车辆</a></div>
           ) : (
-            <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', marginTop: '1rem' }}>
+            <div className="vehicle-grid">
               {vehicles.map((vehicle) => (
-                <div key={vehicle.id} style={{ border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '1.2rem', background: 'rgba(255,255,255,0.02)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <strong>{vehicle.carPlate}</strong>
-                    <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)' }}>{vehicle.notifyType}</span>
+                <article className="vehicle-card" key={vehicle.id}>
+                  <div className="vehicle-card-top"><Plate>{vehicle.carPlate}</Plate><span className="tag">{types.find((type) => type.id === vehicle.notifyType)?.name ?? vehicle.notifyType}</span></div>
+                  {vehicle.label && <h3>{vehicle.label}</h3>}
+                  <p className="vehicle-meta"><Icon name="phone" size={16} />{vehicle.phone}</p>
+                  <div className="vehicle-switches">
+                    <button type="button" className="switch-row" role="switch" aria-checked={vehicle.notifyEnabled} disabled={busyVehicle !== null} onClick={() => handleToggle(vehicle, 'notifyEnabled')}><Icon name="bell" size={17} /><span>消息通知</span><span className="toggle-track" /></button>
+                    <button type="button" className="switch-row" role="switch" aria-checked={vehicle.callEnabled} disabled={busyVehicle !== null} onClick={() => handleToggle(vehicle, 'callEnabled')}><Icon name="phone" size={17} /><span>电话通知</span><span className="toggle-track" /></button>
                   </div>
-                  {vehicle.label && <p style={{ margin: 0, color: 'rgba(255,255,255,0.7)' }}>{vehicle.label}</p>}
-                  <div style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
-                    <div>联系电话：{vehicle.phone}</div>
-                    <div>消息通知：{vehicle.notifyEnabled ? '开启' : '关闭'}</div>
-                    <div>电话通知：{vehicle.callEnabled ? '开启' : '关闭'}</div>
+                  <div className="actions vehicle-actions">
+                    <button type="button" className="btn btn-primary" onClick={() => showQr(vehicle)}><Icon name="qr" size={18} /> 二维码</button>
+                    <button type="button" className="btn btn-secondary" onClick={() => handleCopy(vehicle.shareUrl)}><Icon name="link" size={18} /> 复制链接</button>
                   </div>
-                  <div style={{ marginTop: '0.8rem', fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)' }}>{vehicle.shareUrl}</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.8rem' }}>
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ padding: '0.4rem 0.9rem', background: '#2f80ed' }}
-                      onClick={() => showQr(vehicle)}
-                    >
-                      二维码
-                    </button>
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ padding: '0.4rem 0.9rem' }}
-                      onClick={() => handleCopy(vehicle.shareUrl)}
-                    >
-                      复制链接
-                    </button>
-                    <button type="button" className="primary" style={{ padding: '0.4rem 0.9rem', background: '#2f80ed' }} onClick={() => beginEdit(vehicle)}>
-                      编辑
-                    </button>
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ padding: '0.4rem 0.9rem', background: '#9b51e0' }}
-                      onClick={() => handleRegenerate(vehicle.id)}
-                    >
-                      重置链接
-                    </button>
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ padding: '0.4rem 0.9rem', background: '#ff6b81' }}
-                      onClick={() => handleDelete(vehicle.id)}
-                    >
-                      删除
-                    </button>
+                  <div className="actions vehicle-subactions">
+                    <button type="button" className="btn btn-ghost" onClick={() => beginEdit(vehicle)}>编辑</button>
+                    <button type="button" className="btn btn-ghost" disabled={busyVehicle !== null} onClick={() => handleRegenerate(vehicle.id)}>重置链接</button>
+                    <button type="button" className="btn btn-ghost btn-danger" disabled={busyVehicle !== null} onClick={() => handleDelete(vehicle.id)}>删除</button>
                   </div>
-                  <div style={{ marginTop: '0.5rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      style={{
-                        flex: 1,
-                        minWidth: '120px',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: '14px',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.07))',
-                        color: '#fff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backdropFilter: 'blur(10px)'
-                      }}
-                      onClick={() => handleToggle(vehicle, 'notifyEnabled')}
-                    >
-                      <span>{vehicle.notifyEnabled ? '关闭通知' : '开启通知'}</span>
-                      <div className={`switch ${vehicle.notifyEnabled ? 'on' : ''}`} />
-                    </button>
-                    <button
-                      type="button"
-                      style={{
-                        flex: 1,
-                        minWidth: '120px',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: '14px',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.07))',
-                        color: '#fff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backdropFilter: 'blur(10px)'
-                      }}
-                      onClick={() => handleToggle(vehicle, 'callEnabled')}
-                    >
-                      <span>{vehicle.callEnabled ? '关闭电话' : '开启电话'}</span>
-                      <div className={`switch ${vehicle.callEnabled ? 'on' : ''}`} />
-                    </button>
-                  </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </section>
-        {qrUrl && <QrModal qrUrl={qrUrl} onClose={() => setQrUrl(null)} />}
+        <div className="garage-sidebar">
+          <section className="panel" id="vehicle-form" aria-labelledby="vehicle-form-title">
+            <div className="section-head"><div><span className="eyebrow">VEHICLE SETUP</span><h2 id="vehicle-form-title">{editingId ? '编辑车辆' : '添加车辆'}</h2></div><span className="state-icon"><Icon name="car" /></span></div>
+            <form className="stack-form" onSubmit={handleSubmit}>
+              <label><span>车牌号</span><input value={form.carPlate} onChange={(e) => setForm((prev) => ({ ...prev, carPlate: e.target.value }))} required placeholder="例如：粤A·12345" /></label>
+              <label><span>车辆备注 <small>可选</small></span><input value={form.label} onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))} placeholder="例如：白色 SUV" /></label>
+              <label><span>联系电话</span><input type="tel" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} required placeholder="请输入手机号" /></label>
+              <label><span>通知方式</span><select value={form.notifyType} onChange={(e) => setForm((prev) => ({ ...prev, notifyType: e.target.value }))}>{types.length === 0 && <option value={form.notifyType}>{form.notifyType}</option>}{types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+              <label><span>通知配置</span><input value={form.notifyConfig} onChange={(e) => setForm((prev) => ({ ...prev, notifyConfig: e.target.value }))} required placeholder="按通知方式填写配置" />{currentType?.hint && <small>{currentType.hint}</small>}</label>
+              <div className="vehicle-switches">
+                <button className="switch-row" type="button" role="switch" aria-checked={form.notifyEnabled} onClick={() => toggleField('notifyEnabled', !form.notifyEnabled)}><Icon name="bell" size={17} /><span>消息通知</span><span className="toggle-track" /></button>
+                <button className="switch-row" type="button" role="switch" aria-checked={form.callEnabled} onClick={() => toggleField('callEnabled', !form.callEnabled)}><Icon name="phone" size={17} /><span>电话通知</span><span className="toggle-track" /></button>
+              </div>
+              {error && <Feedback tone="error">{error}</Feedback>}
+              {success && <Feedback tone="success">{success}</Feedback>}
+              <div className="actions"><button className="btn btn-primary" type="submit" disabled={saving}>{saving ? '正在保存…' : editingId ? '保存变更' : '添加车辆'}</button>{editingId && <button type="button" className="btn btn-secondary" onClick={() => { resetForm(); setError(null); setSuccess(null); }}>取消</button>}</div>
+            </form>
+          </section>
+          <details className="panel account-panel">
+            <summary><Icon name="lock" /> 账号安全 <span className="muted">修改密码</span></summary>
+            <form className="stack-form" onSubmit={handlePasswordChange}>
+              <label><span>当前密码</span><input type="password" autoComplete="current-password" value={pwdOld} onChange={(e) => setPwdOld(e.target.value)} required /></label>
+              <label><span>新密码</span><input type="password" autoComplete="new-password" value={pwdNew} onChange={(e) => setPwdNew(e.target.value)} minLength={6} required /></label>
+              {pwdMsg && <Feedback tone={pwdMsg === '密码已更新' ? 'success' : 'error'}>{pwdMsg}</Feedback>}
+              <button className="btn btn-secondary" type="submit" disabled={pwdSaving}>{pwdSaving ? '正在保存…' : '修改密码'}</button>
+            </form>
+          </details>
+        </div>
       </div>
-    </div>
+      {qrUrl && <QrModal qrUrl={qrUrl} onClose={() => setQrUrl(null)} />}
+    </main>
   );
 };
 

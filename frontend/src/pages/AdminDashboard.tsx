@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Brand, Feedback, Icon, Plate } from '../components/Interface';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchAdminVehicles,
@@ -18,6 +20,10 @@ const AdminDashboard = () => {
   const [error, setError] = useState<string | null>(null);
   const [userForm, setUserForm] = useState({ username: '', name: '', password: '', role: 'USER' as 'USER' | 'ADMIN' });
   const [userMessage, setUserMessage] = useState<string | null>(null);
+  const [userError, setUserError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -45,169 +51,123 @@ const AdminDashboard = () => {
 
   const providerName = (id: string) => types.find((t) => t.id === id)?.name ?? id;
 
-  const handleRegenerate = async (id: string) => {
-    const updated = await regenerateShareCode(id);
-    setVehicles((prev) => prev.map((item) => (item.id === id ? { ...item, ...updated } : item)));
+  const runAction = async (action: () => Promise<void>, setFailure = setError) => {
+    if (busy) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await action();
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : '操作失败，请重试。');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDeleteVehicle = async (id: string) => {
-    if (!confirm('确认删除该车辆？')) return;
-    await deleteVehicle(id);
-    setVehicles((prev) => prev.filter((item) => item.id !== id));
+  const handleRegenerate = (id: string) => {
+    if (!confirm('重置挪车链接？已打印的二维码将失效。')) return;
+    void runAction(async () => {
+      const updated = await regenerateShareCode(id);
+      setVehicles((prev) => prev.map((item) => (item.id === id ? { ...item, ...updated } : item)));
+      setActionMessage('链接已重置，请通知车主重新打印二维码。');
+    });
   };
 
-  const handleCreateUser = async () => {
-    if (!userForm.username || !userForm.password) return;
-    const created = await createAdminUser(userForm);
-    setUsers((prev) => [created, ...prev]);
-    setUserForm({ username: '', name: '', password: '', role: 'USER' });
-    setUserMessage('账号已创建，记得将初始密码告知车主');
+  const handleDeleteVehicle = (id: string) => {
+    if (!confirm('删除这辆车？现有挪车二维码将失效。')) return;
+    void runAction(async () => {
+      await deleteVehicle(id);
+      setVehicles((prev) => prev.filter((item) => item.id !== id));
+      setActionMessage('车辆已删除。');
+    });
   };
 
-  const handleDeleteUser = async (id: string) => {
+  const handleCreateUser = (event: FormEvent) => {
+    event.preventDefault();
+    setUserMessage(null);
+    void runAction(async () => {
+      const created = await createAdminUser(userForm);
+      setUsers((prev) => [created, ...prev]);
+      setUserForm({ username: '', name: '', password: '', role: 'USER' });
+      setUserMessage('账号已创建。请将初始密码私下交给车主。');
+    }, setUserError);
+  };
+
+  const handleDeleteUser = (id: string) => {
     if (!confirm('确认删除该账号？')) return;
-    await deleteAdminUser(id);
-    setUsers((prev) => prev.filter((item) => item.id !== id));
+    setUserMessage(null);
+    void runAction(async () => {
+      await deleteAdminUser(id);
+      setUsers((prev) => prev.filter((item) => item.id !== id));
+      setUserMessage('账号已删除。');
+    }, setUserError);
   };
+
+  const q = search.trim().toLowerCase();
+  const visibleVehicles = vehicles.filter((vehicle) => !q || [vehicle.carPlate, vehicle.label, vehicle.owner?.name].some((value) => value?.toLowerCase().includes(q)));
 
   return (
-    <div className="main-content" style={{ alignItems: 'flex-start' }}>
-      <div style={{ width: '100%', maxWidth: 1280, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <header className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <p style={{ letterSpacing: '0.4em', color: '#8f9ff5', textTransform: 'uppercase', fontSize: '0.75rem', marginBottom: '0.4rem' }}>COMMAND CENTER</p>
-          </div>
-          <button className="primary" style={{ background: 'rgba(255,255,255,0.08)' }} onClick={logout}>
-            安全退出
-          </button>
-        </header>
-
-        <section style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-          {[{ title: '车辆总数', value: stats.total }, { title: '消息通知开启', value: stats.notifyEnabled }, { title: '电话通知开启', value: stats.callEnabled }, { title: '账号数量', value: users.length }].map((card) => (
-            <div key={card.title} className="glass-card" style={{ padding: '1.5rem' }}>
-              <p style={{ margin: 0, color: 'rgba(255,255,255,0.7)' }}>{card.title}</p>
-              <h2 style={{ margin: 0 }}>{card.value}</h2>
-            </div>
-          ))}
-        </section>
-
-        <section className="glass-card" style={{ overflowX: 'auto' }}>
-          <h3 style={{ marginTop: 0 }}>车辆列表</h3>
-          {error && <div style={{ color: '#ff6b81' }}>{error}</div>}
-          {loading ? (
-            <p>数据加载中...</p>
-          ) : vehicles.length === 0 ? (
-            <p style={{ color: 'rgba(255,255,255,0.6)' }}>暂无车辆。</p>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.95rem' }}>
-              <thead>
-                <tr style={{ textAlign: 'left', opacity: 0.7 }}>
-                  <th style={{ padding: '0.75rem 0.5rem' }}>车牌</th>
-                  <th>车主</th>
-                  <th>电话</th>
-                  <th>通知方式</th>
-                  <th>消息通知</th>
-                  <th>电话通知</th>
-                  <th>链接</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vehicles.map((vehicle) => (
-                  <tr key={vehicle.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{vehicle.carPlate}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{vehicle.owner?.name ?? '未知'}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{vehicle.phone}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{providerName(vehicle.notifyType)}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{vehicle.notifyEnabled ? '开启' : '关闭'}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{vehicle.callEnabled ? '开启' : '关闭'}</td>
-                    <td style={{ padding: '0.75rem 0.5rem', maxWidth: 220 }}>{vehicle.shareUrl}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <button className="primary" style={{ padding: '0.3rem 0.6rem' }} onClick={() => navigator.clipboard.writeText(vehicle.shareUrl)}>
-                          复制
-                        </button>
-                        <button className="primary" style={{ padding: '0.3rem 0.6rem', background: '#9b51e0' }} onClick={() => handleRegenerate(vehicle.id)}>
-                          重置
-                        </button>
-                        <button className="primary" style={{ padding: '0.3rem 0.6rem', background: '#ff6b81' }} onClick={() => handleDeleteVehicle(vehicle.id)}>
-                          删除
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-
-        <section className="glass-card">
-          <h3 style={{ marginTop: 0 }}>添加车主账号</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-            <label>
-              <span>账号</span>
-              <input value={userForm.username} onChange={(e) => setUserForm((prev) => ({ ...prev, username: e.target.value }))} placeholder="carowner01" />
-            </label>
-            <label>
-              <span>姓名</span>
-              <input value={userForm.name} onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="张车主" />
-            </label>
-            <label>
-              <span>初始密码</span>
-              <input type="password" value={userForm.password} onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))} placeholder="至少6位" />
-            </label>
-            <label>
-              <span>角色</span>
-              <select value={userForm.role} onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value as 'USER' | 'ADMIN' }))}>
-                <option value="USER">车主</option>
-                <option value="ADMIN">管理员</option>
-              </select>
-            </label>
-          </div>
-          {userMessage && <div style={{ marginTop: '0.5rem', color: '#7ed957' }}>{userMessage}</div>}
-          <div style={{ marginTop: '1rem' }}>
-            <button className="primary" onClick={handleCreateUser}>
-              创建账号
-            </button>
-          </div>
-
-          <h4 style={{ marginTop: '2rem' }}>账号列表</h4>
-          {users.length === 0 ? (
-            <p style={{ color: 'rgba(255,255,255,0.6)' }}>暂无账号</p>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
-              <thead>
-                <tr style={{ textAlign: 'left', opacity: 0.7 }}>
-                  <th style={{ padding: '0.5rem' }}>账号</th>
-                  <th style={{ padding: '0.5rem' }}>姓名</th>
-                  <th style={{ padding: '0.5rem' }}>角色</th>
-                  <th style={{ padding: '0.5rem' }}>创建时间</th>
-                  <th style={{ padding: '0.5rem' }}>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((item) => (
-                  <tr key={item.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <td style={{ padding: '0.5rem' }}>{item.username}</td>
-                    <td style={{ padding: '0.5rem' }}>{item.name}</td>
-                    <td style={{ padding: '0.5rem' }}>{item.role === 'ADMIN' ? '管理员' : '车主'}</td>
-                    <td style={{ padding: '0.5rem' }}>{new Date(item.createdAt).toLocaleString()}</td>
-                    <td style={{ padding: '0.5rem' }}>
-                      {item.username !== 'admin' && (
-                        <button className="primary" style={{ padding: '0.3rem 0.6rem', background: '#ff6b81' }} onClick={() => handleDeleteUser(item.id)}>
-                          删除
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      </div>
-    </div>
+    <main className="workspace">
+      <header className="workspace-header"><Brand /><div className="actions"><span className="tag workspace-role">管理员</span><button type="button" className="btn btn-ghost" onClick={logout}>安全退出</button></div></header>
+      <section className="workspace-hero">
+        <div><span className="eyebrow"><span className="status-dot" /> PARKING CONTROL</span><h1>挪车管理台</h1><p>{user?.name ? `${user.name}，` : ''}在这里查看车辆、联系渠道和车主账号。</p></div>
+        <a className="btn btn-accent" href="#account-list"><Icon name="users" /> 管理账号</a>
+        <div className="hero-road" aria-hidden="true"><Icon name="car" size={102} /></div>
+      </section>
+      <section className="stats-grid" aria-label="运营概览">
+        {([{label:'登记车辆', value:stats.total, icon:'car'}, {label:'消息通知开启', value:stats.notifyEnabled, icon:'bell'}, {label:'电话通知开启', value:stats.callEnabled, icon:'phone'}, {label:'账号总数', value:users.length, icon:'users'}] as const).map(({label,value,icon}) => (
+          <div className="stat-card" key={label}><span className="state-icon"><Icon name={icon} size={19} /></span><span>{label}</span><strong>{loading ? '…' : value}</strong></div>
+        ))}
+      </section>
+      <section className="panel" aria-labelledby="vehicle-list-title">
+        <div className="section-head section-head-wrap"><div><span className="eyebrow">VEHICLES</span><h2 id="vehicle-list-title">车辆列表</h2></div><label className="search"><span className="sr-only">搜索车辆</span><input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索车牌、备注或车主" /></label></div>
+        {error && <Feedback tone="error">{error}</Feedback>}
+        {actionMessage && !error && <Feedback tone="success">{actionMessage}</Feedback>}
+        {loading ? <p className="empty-state" role="status">正在加载车辆…</p> : visibleVehicles.length === 0 ? <p className="empty-state">{q ? '没有符合条件的车辆。' : '暂无登记车辆。'}</p> :
+          <div className="table-scroll"><table className="data-table">
+            <thead><tr><th scope="col">车牌</th><th scope="col">车主 / 电话</th><th scope="col">通知方式</th><th scope="col">联系状态</th><th scope="col">链接管理</th></tr></thead>
+            <tbody>{visibleVehicles.map((vehicle) => (
+              <tr key={vehicle.id}>
+                <td data-label="车牌"><Plate>{vehicle.carPlate}</Plate>{vehicle.label && <small>{vehicle.label}</small>}</td>
+                <td data-label="车主 / 电话">{vehicle.owner?.name ?? '未知'}<small>{vehicle.phone}</small></td>
+                <td data-label="通知方式">{providerName(vehicle.notifyType)}</td>
+                <td data-label="联系状态"><div className="actions"><span className={`tag ${vehicle.notifyEnabled ? 'tag-on' : ''}`}>消息{vehicle.notifyEnabled ? '开' : '关'}</span><span className={`tag ${vehicle.callEnabled ? 'tag-on' : ''}`}>电话{vehicle.callEnabled ? '开' : '关'}</span></div></td>
+                <td data-label="链接管理"><div className="actions">
+                  <button className="btn btn-secondary btn-small" type="button" disabled={busy} onClick={() => void runAction(async () => { await navigator.clipboard.writeText(vehicle.shareUrl); setActionMessage('挪车链接已复制。'); })}>复制链接</button>
+                  <button className="btn btn-ghost btn-small" type="button" disabled={busy} onClick={() => handleRegenerate(vehicle.id)}>重置</button>
+                  <button className="btn btn-ghost btn-danger btn-small" type="button" disabled={busy} onClick={() => handleDeleteVehicle(vehicle.id)}>删除</button>
+                </div></td>
+              </tr>
+            ))}</tbody>
+          </table></div>}
+      </section>
+      <section className="panel" id="account-list" aria-labelledby="account-list-title">
+        <div className="section-head"><div><span className="eyebrow">ACCOUNTS</span><h2 id="account-list-title">账号管理</h2></div><span className="state-icon"><Icon name="users" /></span></div>
+        <details className="account-panel admin-create">
+          <summary><Icon name="plus" /> 添加账号</summary>
+          <form className="form-grid" onSubmit={handleCreateUser}>
+            <label><span>账号</span><input value={userForm.username} onChange={(e) => setUserForm((prev) => ({ ...prev, username: e.target.value }))} required placeholder="例如：carowner01" /></label>
+            <label><span>姓名</span><input value={userForm.name} onChange={(e) => setUserForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="例如：张车主" /></label>
+            <label><span>初始密码</span><input type="password" autoComplete="new-password" minLength={6} required value={userForm.password} onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))} placeholder="至少 6 位" /></label>
+            <label><span>角色</span><select value={userForm.role} onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value as 'USER' | 'ADMIN' }))}><option value="USER">车主</option><option value="ADMIN">管理员</option></select></label>
+            <div className="actions form-wide"><button type="submit" className="btn btn-primary" disabled={busy}>创建账号</button></div>
+          </form>
+        </details>
+        {userError && <Feedback tone="error">{userError}</Feedback>}
+        {userMessage && !userError && <Feedback tone="success">{userMessage}</Feedback>}
+        {loading ? <p className="empty-state" role="status">正在加载账号…</p> : users.length === 0 ? <p className="empty-state">暂无账号。</p> : (
+          <div className="table-scroll"><table className="data-table">
+            <thead><tr><th scope="col">账号</th><th scope="col">姓名</th><th scope="col">角色</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
+            <tbody>{users.map((item) => <tr key={item.id}>
+              <td data-label="账号"><strong>{item.username}</strong></td><td data-label="姓名">{item.name}</td>
+              <td data-label="角色"><span className="tag">{item.role === 'ADMIN' ? '管理员' : '车主'}</span></td>
+              <td data-label="创建时间">{new Date(item.createdAt).toLocaleString('zh-CN')}</td>
+              <td data-label="操作">{item.username !== 'admin' && <button type="button" className="btn btn-ghost btn-danger btn-small" disabled={busy} onClick={() => handleDeleteUser(item.id)}>删除</button>}</td>
+            </tr>)}</tbody>
+          </table></div>
+        )}
+      </section>
+    </main>
   );
 };
 
