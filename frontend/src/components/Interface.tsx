@@ -16,6 +16,7 @@ const paths = {
   link: 'M9 15l6-6m-7 9-1 1a4.2 4.2 0 0 1-6-6l4-4a4.2 4.2 0 0 1 6 0m2-3 1-1a4.2 4.2 0 0 1 6 6l-4 4a4.2 4.2 0 0 1-6 0',
   plus: 'M12 5v14M5 12h14',
   lock: 'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm2 0V7a4 4 0 1 1 8 0v3m-4 5v2',
+  user: 'M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-2-3.5M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.7a4 4 0 0 1 0 7.4',
   check: 'm5 12 4 4L19 6',
   close: 'm6 6 12 12M6 18 18 6',
@@ -29,7 +30,7 @@ export function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: num
 }
 
 export function Brand() {
-  return <div className="brand"><span className="brand-mark"><Icon name="car" size={23} /></span><span>挪一下<span className="brand-en">MOVE MY CAR</span></span></div>;
+  return <div className="brand"><img className="brand-mark" src="/parking-mark.svg" alt="" /><span>挪一下<span className="brand-en">MOVE MY CAR</span></span></div>;
 }
 
 export function Plate({ children }: { children: ReactNode }) {
@@ -42,27 +43,58 @@ export function Feedback({ children, tone = 'info' }: { children: ReactNode; ton
 
 export function ParkingArt() {
   return (
-    <svg className="parking-art" viewBox="0 0 520 340" fill="none" aria-hidden="true">
+    <svg className="parking-art" viewBox="0 0 580 360" fill="none" aria-hidden="true">
       <defs>
-        <pattern id="parking-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0v24" stroke="#B3D0BC" strokeOpacity=".11"/></pattern>
+        <linearGradient id="bay" x2=".75" y2="1">
+          <stop stopColor="#fff" stopOpacity=".8"/><stop offset=".52" stopColor="#79c6be" stopOpacity=".4"/><stop offset="1" stopColor="#fff" stopOpacity=".74"/>
+        </linearGradient>
+        <linearGradient id="pearl">
+          <stop stopColor="#9baeb5"/><stop offset=".04" stopColor="#fff"/><stop offset=".1" stopColor="#c4d6d9"/><stop offset=".16" stopColor="#fff"/>
+          <stop offset=".6" stopColor="#f0f7f8"/><stop offset=".85" stopColor="#c1d0d7"/><stop offset=".95" stopColor="#f3fdff"/><stop offset="1" stopColor="#7c919e"/>
+        </linearGradient>
+        <linearGradient id="windshield" x2=".85" y2=".45">
+          <stop stopColor="#102d39"/><stop offset=".27" stopColor="#386472"/><stop offset=".28" stopColor="#4e7881"/><stop offset=".51" stopColor="#29515e"/><stop offset=".52" stopColor="#193946"/><stop offset="1" stopColor="#081e27"/>
+        </linearGradient>
+        <filter id="lift" x="-60%" y="-60%" width="220%" height="220%" colorInterpolationFilters="sRGB">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#104b4c" floodOpacity=".26"/>
+          <feDropShadow dx="5" dy="14" stdDeviation="11" floodColor="#164d56" floodOpacity=".3"/>
+        </filter>
+        <g id="car-side">
+          <path d="M-63-66Q-59-96-50-113L-57-71Q-58-16-49 53L-57 104Q-66 74-63-66" fill="#fbffff"/>
+          <path d="M-59-60Q-58-39-48-12L-48 17H-59ZM-59 22H-48L-49 55L-58 94Z" fill="url(#windshield)" stroke="#102633" strokeWidth="2"/>
+          <path d="M-60-62L-64-52L-64 67M-57 20H-68M-56 84L-66 79M-36-137L-47-84" stroke="#698793" strokeWidth=".8"/>
+          <path d="M-64 4V14M-64 60V70" stroke="#708994" strokeWidth="2.5" strokeLinecap="round"/>
+          <path d="M-63-42Q-86-52-80-33Q-76-31-62-37Z" fill="url(#pearl)" stroke="#30505d" strokeWidth="1.6"/>
+          <path d="M-59-114Q-57-142-30-141L-42-132Z" fill="#486076"/>
+          <path d="M-55-126Q-53-136-35-139" stroke="#fff" strokeWidth="3"/>
+          <path d="M-60 119L-47 136L-20 142Q-61 143-60 119" fill="#dc4b37"/>
+        </g>
       </defs>
-      <rect width="520" height="340" rx="24" fill="url(#parking-grid)"/>
-      <path d="M-8 74h536M-8 91h536" stroke="#9ABAA7" strokeOpacity=".28"/>
-      <path d="M0 82h520" stroke="#C8DCCB" strokeOpacity=".55" strokeDasharray="22 15"/>
-      <path d="M50 340V112h420v228M190 112v228m140-228v228" stroke="#A7C7B4" strokeOpacity=".42" strokeWidth="1.6"/>
-      <path d="M190 340V112h140v228" stroke="#B4E2A9" strokeWidth="2.5" strokeLinecap="round"/>
-      <g transform="translate(214 132)">
-        <rect x="4" y="8" width="88" height="180" rx="29" fill="#112720" opacity=".8"/>
-        <rect x="5" y="2" width="85" height="178" rx="27" fill="#B8DBAD" stroke="#E3F2D7" strokeWidth="2"/>
-        <path d="M14 55l8-29c14-7 39-7 52 0l7 29c-19-4-48-4-67 0Zm3 85c19 4 43 4 60 0l-4 15c-14 7-39 7-52 0Z" fill="#203C32"/>
-        <path d="M13 68v60m69-60v60" stroke="#709E76" strokeWidth="3"/>
-        <path d="M14 23l10-8m49 8-10-8M14 163l10 8m49-8-10 8" stroke="#EAF7DE" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M0 63h7m79 0h8" stroke="#B8DBAD" strokeWidth="5" strokeLinecap="round"/>
+      <g transform="translate(260 186) rotate(-21)">
+        <rect x="-195" y="-94" width="390" height="194" rx="32" fill="#6ab6b4" opacity=".48"/>
+        <rect x="-195" y="-97" width="390" height="194" rx="32" fill="url(#bay)" stroke="#fff" strokeWidth="2"/>
+        <path d="M-142-82h-26q-12 0-12 12V70q0 12 12 12h26m284 0h26q12 0 12-12V-70q0-12-12-12h-26" stroke="white" strokeWidth="4"/>
+        <path d="M-253-112H170m-350 224h441" stroke="white" strokeOpacity=".76" strokeWidth="4" strokeDasharray="30 12"/>
       </g>
-      <text x="84" y="311" fill="#8FAE9A" fontFamily="monospace" fontSize="13" letterSpacing="2">A / 01</text>
-      <text x="364" y="311" fill="#8FAE9A" fontFamily="monospace" fontSize="13" letterSpacing="2">A / 03</text>
-      <g transform="translate(53 19)"><rect width="36" height="36" rx="9" stroke="#A2CDB0"/><text x="11" y="26" fontFamily="system-ui" fontWeight="700" fontSize="24" fill="#B8DBAD">P</text></g>
-      <path d="M410 37h48m-10-10 10 10-10 10" stroke="#B8DBAD" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <g filter="url(#lift)">
+        <g transform="translate(260 186) rotate(69)">
+          <rect x="-67" y="-145" width="137" height="297" rx="44" fill="#41616b"/>
+          <path d="M0-150Q58-150 64-117Q69-94 68-16V95Q67 140 46 144Q0 155-46 144Q-67 140-68 95V-16Q-69-94-64-117Q-58-150 0-150Z" fill="url(#pearl)" stroke="#efffff"/>
+          <path d="M-56-72Q0-94 56-72L44-15Q0-24-44-15ZM-43 64Q0 70 43 64L52 107Q0 126-52 107Z" fill="url(#windshield)" stroke="#122733" strokeWidth="3"/>
+          <rect x="-39" y="-11" width="78" height="68" rx="10" fill="url(#windshield)" stroke="#526573" strokeWidth="2"/>
+          <path d="M-52 122Q0 142 52 122M-43-142Q0-151 43-142" stroke="#859ca5"/>
+          <use href="#car-side"/><use href="#car-side" transform="scale(-1 1)"/>
+        </g>
+      </g>
+      <g stroke="white" strokeWidth="2.5">
+        <path d="M313 188h83l44-44"/>
+        <circle cx="313" cy="188" r="13" fill="#47ebc7" fillOpacity=".38"/>
+        <circle cx="313" cy="188" r="6" fill="#00a184"/>
+      </g>
+      <g transform="translate(421 57)" filter="url(#lift)">
+        <rect width="102" height="102" rx="29" fill="#e8fffc" stroke="#fff" strokeWidth="2"/>
+        <path d="M21 21h23v23H21zm37 0h23v23H58zM21 58h23v23H21zM58 55v14h11v12m1-23h11v11m-23 9v5m23-5v5M32 29v7m37-7v7M32 66v7" stroke="#006c59" strokeWidth="7" strokeLinejoin="round"/>
+      </g>
     </svg>
   );
 }

@@ -30,7 +30,7 @@ const defaultForm = {
 const UserDashboard = () => {
   const { user, logout } = useAuth();
   const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
-  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qr, setQr] = useState<{ url: string; plate: string } | null>(null);
   const [types, setTypes] = useState<NotifyTypeOption[]>([]);
   const [form, setForm] = useState(defaultForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -189,7 +189,7 @@ const UserDashboard = () => {
     try {
       const { default: QRCode } = await import('qrcode');
       const dataUrl = await QRCode.toDataURL(vehicle.shareUrl, { width: 320 });
-      setQrUrl(dataUrl);
+      setQr({ url: dataUrl, plate: vehicle.carPlate });
     } catch {
       setGarageError('二维码生成失败，请刷新页面后重试。');
     }
@@ -204,19 +204,38 @@ const UserDashboard = () => {
     <WorkspaceShell items={[...tabs]} selected={tab} onSelect={setTab} name={user?.name || user?.username} role="车主" onLogout={logout}>
       {toast && <div className="toast"><Feedback tone="success">{toast}</Feedback></div>}
       {tab === 'garage' ? <>
-        <section className="page-heading"><div><h1>我的车辆</h1><p>管理车窗联系码与通知方式。</p></div><button type="button" className="btn btn-primary" onClick={openAdd}><Icon name="plus" size={18}/> 添加车辆</button></section>
-        <div className="garage-summary"><div className="summary-block"><span className="state-icon"><Icon name="car"/></span><div><small>登记车辆</small><strong>{loading ? '—' : vehicles.length}<span> 辆</span></strong></div></div><div className="summary-block"><span className="state-icon"><Icon name="bell"/></span><div><small>联系渠道已开启</small><strong>{loading ? '—' : enabledCount}<span> 辆</span></strong></div></div><div className="summary-tip"><Icon name="qr" size={23}/><span>打印挪车二维码，放在车窗内侧。</span></div></div>
+        <section className="page-heading">
+          <div>
+            <h1 id="garage-title">我的车辆</h1>
+            {!loading && vehicles.length > 0 && <p>已登记 {vehicles.length} 辆 · {enabledCount} 辆可联系</p>}
+          </div>
+          {(vehicles.length > 0 || garageError) && <button type="button" className="btn btn-primary" onClick={openAdd}><Icon name="plus" size={18} /> 添加车辆</button>}
+        </section>
         <section className="garage-board" aria-labelledby="garage-title">
-          <div className="section-head"><div><h2 id="garage-title">车辆列表</h2><p>{loading ? '正在加载' : `共 ${vehicles.length} 辆车辆`}</p></div></div>
           {garageError && <Feedback tone="error">{garageError}</Feedback>}
-          {loading ? <div className="empty-state" role="status">正在加载车辆…</div> : vehicles.length === 0 ? (
-            <div className="empty-state"><span className="state-icon"><Icon name="car" size={27} /></span><strong>还没有车辆</strong><p>添加第一辆车，就可以生成车窗挪车码。</p><button type="button" className="btn btn-secondary" onClick={openAdd}>添加车辆</button></div>
+          {loading ? <div className="empty-state" role="status">正在加载车辆…</div> : vehicles.length === 0 ? !garageError && (
+            <div className="empty-state">
+              <span className="state-icon"><Icon name="car" size={27} /></span>
+              <strong>还没有车辆</strong><p>添加第一辆车，就可以生成车窗挪车码。</p>
+              <button type="button" className="btn btn-primary" onClick={openAdd}><Icon name="plus" size={18} /> 添加车辆</button>
+            </div>
           ) : (
             <div className="vehicle-grid">
               {vehicles.map((vehicle) => (
-                <article className="vehicle-card" key={vehicle.id}>
-                  <div className="vehicle-card-top"><span className="vehicle-symbol"><Icon name="car" size={27}/></span><div className="vehicle-id"><h3>{vehicle.label || '我的车辆'}</h3><Plate>{vehicle.carPlate}</Plate></div><span className={`tag ${vehicle.notifyEnabled || vehicle.callEnabled ? 'tag-on' : ''}`}><span className="status-dot"/>{vehicle.notifyEnabled || vehicle.callEnabled ? '可联系' : '已关闭'}</span></div>
-                  <p className="vehicle-meta"><Icon name="phone" size={16} />{vehicle.phone}<span className="meta-divider"/>{types.find(type => type.id === vehicle.notifyType)?.name ?? vehicle.notifyType}</p>
+                <article className="vehicle-card" key={vehicle.id} aria-label={vehicle.carPlate}>
+                  <header className="vehicle-id">
+                    <div className="vehicle-caption">
+                      <span><Icon name="car" size={20} />{vehicle.label || '我的车辆'}</span>
+                      <span className={`tag ${vehicle.notifyEnabled || vehicle.callEnabled ? 'tag-on' : ''}`}>
+                        <span className="status-dot" />{vehicle.notifyEnabled || vehicle.callEnabled ? '可联系' : '已关闭'}
+                      </span>
+                    </div>
+                    <h2><Plate>{vehicle.carPlate}</Plate></h2>
+                    <p className="vehicle-meta">
+                      <span><Icon name="phone" size={15} />{vehicle.phone}</span>
+                      <span><Icon name="bell" size={15} />{types.find(type => type.id === vehicle.notifyType)?.name ?? vehicle.notifyType}</span>
+                    </p>
+                  </header>
                   <div className="vehicle-switches">
                     <button type="button" className="switch-row" role="switch" aria-checked={vehicle.notifyEnabled} disabled={busyVehicle !== null} onClick={() => handleToggle(vehicle, 'notifyEnabled')}><Icon name="bell" size={17} /><span>消息通知</span><span className="toggle-track" /></button>
                     <button type="button" className="switch-row" role="switch" aria-checked={vehicle.callEnabled} disabled={busyVehicle !== null} onClick={() => handleToggle(vehicle, 'callEnabled')}><Icon name="phone" size={17} /><span>电话通知</span><span className="toggle-track" /></button>
@@ -236,7 +255,7 @@ const UserDashboard = () => {
           )}
         </section>
       </> : <>
-      <section className="page-heading"><div><h1>账号安全</h1><p>管理登录密码，保护你的车辆信息。</p></div></section>
+      <section className="page-heading"><h1>账号安全</h1></section>
       <section className="panel security-panel">
         <div className="section-head"><div><h2>修改密码</h2><p>使用至少 6 位的新密码。</p></div><span className="state-icon"><Icon name="lock"/></span></div>
         <form className="stack-form" onSubmit={handlePasswordChange}>
@@ -247,7 +266,7 @@ const UserDashboard = () => {
         </form>
       </section></>}
       {formOpen && <FormDialog title={editingId ? '编辑车辆' : '添加车辆'} description="设置车牌、联系方式及挪车通知。" busy={saving} onClose={closeForm}>
-            <form className="stack-form" onSubmit={handleSubmit}>
+            <form className="stack-form vehicle-form" onSubmit={handleSubmit}>
               <label><span>车牌号</span><input value={form.carPlate} onChange={(e) => setForm((prev) => ({ ...prev, carPlate: e.target.value }))} required placeholder="例如：粤A·12345" /></label>
               <label><span>车辆备注 <small>可选</small></span><input value={form.label} onChange={(e) => setForm((prev) => ({ ...prev, label: e.target.value }))} placeholder="例如：白色 SUV" /></label>
               <label><span>联系电话</span><input type="tel" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} required placeholder="请输入手机号" /></label>
@@ -264,7 +283,7 @@ const UserDashboard = () => {
       {confirmation && <FormDialog title={confirmation.kind === 'delete' ? '删除车辆？' : '重置挪车链接？'} description={`${vehicles.find(v => v.id === confirmation.id)?.carPlate || '该车辆'} 的现有二维码将失效。`} onClose={() => setConfirmation(null)}>
         <div className="dialog-actions"><button className="btn btn-secondary" type="button" onClick={() => setConfirmation(null)}>取消</button><button className="btn btn-destructive" type="button" onClick={() => { const {id,kind} = confirmation; setConfirmation(null); kind === 'delete' ? handleDelete(id) : handleRegenerate(id); }}>{confirmation.kind === 'delete' ? '确认删除' : '确认重置'}</button></div>
       </FormDialog>}
-      {qrUrl && <QrModal qrUrl={qrUrl} onClose={() => setQrUrl(null)} />}
+      {qr && <QrModal qrUrl={qr.url} plate={qr.plate} onClose={() => setQr(null)} />}
     </WorkspaceShell>
   );
 };

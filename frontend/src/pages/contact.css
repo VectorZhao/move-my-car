@@ -1,0 +1,141 @@
+.move-contact {
+  width: min(100% - 2rem, 440px);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: auto;
+  padding: max(20px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(16px, 3svh, 28px);
+  overflow-wrap: anywhere;
+}
+.move-contact > a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 550;
+}
+.move-contact .contact-sheet {
+  width: 100%;
+  border-radius: 32px;
+  border: var(--rim, 1px solid #ffffffbb);
+  background: var(--glass, linear-gradient(150deg, #ffffffb3, #ffffff55));
+  box-shadow: var(--depth, inset 0 1px 1px white, 0 22px 56px #12595926);
+  -webkit-backdrop-filter: var(--blur, blur(22px) saturate(150%));
+  backdrop-filter: var(--blur, blur(22px) saturate(150%));
+}
+.move-contact .contact-bay {
+  text-align: center;
+  overflow: hidden;
+  border-radius: inherit;
+  padding: 12px 0 4px;
+  background: radial-gradient(ellipse 105% 80% at 8% 0%, #75dcc5ab, transparent),
+    radial-gradient(ellipse 94% 80% at 100% 0%, #90cdeeab, transparent);
+  box-shadow: inset 0 1px 1px #fff9;
+}
+.move-contact .parking-bay {
+  width: 100%;
+  display: block;
+  height: auto;
+  mask-image: linear-gradient(black 65%, transparent);
+  -webkit-mask-image: linear-gradient(black 65%, transparent);
+}
+.move-contact .bay-car { filter: drop-shadow(1px 4px 4px #034e4e55); }
+.move-contact h1 {
+  position: relative;
+  margin: -7% 0 0;
+  line-height: 1;
+}
+.move-contact .plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: max-content;
+  min-width: 76%;
+  max-width: 94%;
+  gap: min(2vw, 10px);
+  padding: .42em .32em;
+  border-radius: 16px;
+  border: 1px solid white;
+  color: var(--forest);
+  font: 760 clamp(1.25rem, 9vw, 2.625rem)/1.24 var(--mono);
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  background: linear-gradient(153deg, #fff 7%, #f6fffcbe 43%, #daf6edbf 44%, #f8ffffec);
+  box-shadow: inset 0 -2px 4px #1065581a, 0 2px 2px #10574717, 0 12px 24px -8px #145d5633;
+}
+.move-contact .plate-pin {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(#578b82, #c0dad7);
+  box-shadow: 0 1px 1px white, inset 0 1px 2px #154d4b55;
+}
+.move-contact .contact-bay p {
+  padding: 1rem 1.5rem .25rem;
+  color: var(--muted);
+  font-size: .95rem;
+}
+.move-contact .contact-controls,
+.move-contact .contact-status {
+  padding: clamp(16px, 5vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.move-contact .btn {
+  min-height: 60px;
+  border-radius: 20px;
+  font-size: 1.125rem;
+  gap: .65rem;
+}
+.move-contact summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 48px;
+  font-size: .95rem;
+  font-weight: 600;
+  padding-inline: .35rem;
+  color: var(--green);
+}
+.move-contact summary::-webkit-details-marker { display: none; }
+.move-contact summary span {
+  margin-left: auto;
+  font-size: .825rem;
+  font-weight: 450;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.move-contact summary svg:last-child { transform: rotate(90deg); }
+.move-contact details[open] summary svg:last-child { transform: rotate(-90deg); }
+.move-contact textarea { display: block; border-radius: 16px; font-size: max(16px, 1rem); }
+.move-contact textarea::placeholder { color: var(--muted); }
+.move-contact .contact-status {
+  justify-items: center;
+  text-align: center;
+  padding-block: 3rem;
+}
+.move-contact .contact-status h1 { margin: 0; line-height: 1.35; font-size: 1.375rem; }
+.move-contact .contact-status p { color: var(--muted); }
+.move-contact .contact-status .btn { min-height: 48px; margin-top: .5rem; font-size: 1rem; }
+@media (prefers-reduced-transparency: reduce) {
+  .move-contact .contact-sheet, .move-contact .plate,
+  .move-contact .btn-secondary, .move-contact textarea {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: white;
+    border: 1px solid #719c92;
+  }
+  .move-contact .contact-bay { background: linear-gradient(#b9e4de, white 85%); }
+  .move-contact .btn-primary { background: var(--green); }
+}

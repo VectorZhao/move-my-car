@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { fetchPublicVehicle, notifyVehicle, callVehicle } from '../api/public';
 import type { PublicVehicle } from '../types';
-import { Feedback, Icon, Plate } from '../components/Interface';
+import { Brand, Feedback, Icon, Plate } from '../components/Interface';
+import './contact.css';
 
 type Notice = { text: string; tone: 'success' | 'error' | 'info' };
 
@@ -19,6 +20,34 @@ function responseMessage(error: unknown, fallback: string): string {
     return raw || fallback;
   }
   return raw || fallback;
+}
+
+function ParkingBay() {
+  return (
+    <svg className="parking-bay" viewBox="0 0 360 142" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="bay-paint" x2="1" y2=".25">
+          <stop stopColor="#08796a"/><stop offset=".24" stopColor="#77e4c6"/>
+          <stop offset=".72" stopColor="#39bda4"/><stop offset="1" stopColor="#006456"/>
+        </linearGradient>
+        <linearGradient id="bay-glass" x2=".7" y2="1">
+          <stop stopColor="#092f35"/><stop offset=".6" stopColor="#397877"/><stop offset="1" stopColor="#0a3b40"/>
+        </linearGradient>
+      </defs>
+      <g stroke="white" strokeWidth="2.5" opacity=".8">
+        <path d="M-100 16H460M33 16v130M327 16v130"/>
+        <path d="M131 146V16h98v130" strokeWidth="4"/>
+        <path d="M52 28h15m30 0h15m38 0h15m30 0h15m38 0h15m30 0h15" strokeWidth="6" strokeLinecap="round"/>
+      </g>
+      <g className="bay-car" transform="translate(180 34)">
+        <path fill="url(#bay-paint)" stroke="#dcfff8" d="M-32 100V27Q-32 1 0 1T32 27v73q0 23-32 23t-32-23Z"/>
+        <path d="M-29 42l-8 4m66-4 8 4" stroke="#068674" strokeWidth="5" strokeLinecap="round"/>
+        <path fill="url(#bay-glass)" d="M-26 31Q0 20 26 31L20 50Q0 46-20 50Zm0 7 4 18v26l-5 9Zm52 0-4 18v26l5 9Zm-47 49q21 4 42 0l4 16q-25 7-50 0Z"/>
+        <path d="M-25 15l10-7m40 7L15 8" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M-17 55q17-4 34 0v27q-17 4-34 0Z" fill="#ffffff26" stroke="#ffffff60"/>
+      </g>
+    </svg>
+  );
 }
 
 function VehicleContact({ shareCode }: { shareCode: string }) {
@@ -75,33 +104,60 @@ function VehicleContact({ shareCode }: { shareCode: string }) {
   };
 
   return (
-    <main className="contact-shell">
-      <header className="contact-top"><div className="brand"><span className="brand-mark"><Icon name="car" size={23}/></span><span>挪一下</span></div></header>
-      <section className="contact-card">
+    <main className="move-contact">
+      <Brand />
+      <section className="contact-sheet" aria-label="联系车主">
         {loading ? (
-          <div className="contact-state" role="status"><span className="state-icon"><Icon name="car" size={30} /></span><h1>正在查找车辆</h1><p>正在读取车窗上的二维码信息…</p></div>
+          <div className="contact-status" role="status">
+            <Icon name="car" size={32} />
+            <h1>正在查找车辆…</h1>
+          </div>
         ) : !vehicle ? (
-          <div className="contact-state"><span className="state-icon"><Icon name="alert" size={30} /></span><h1>暂时无法联系车主</h1><p>{error ?? '这条车辆链接无效。'}</p><a className="btn btn-secondary" href={window.location.href}>重新加载</a></div>
+          <div className="contact-status">
+            <Icon name="alert" size={32} />
+            <h1>暂时无法联系车主</h1>
+            <p role="alert">{error ?? '这条车辆链接无效。'}</p>
+            <a className="btn btn-secondary" href={window.location.href}>重新加载</a>
+          </div>
         ) : (
           <>
-            <div className="contact-hero">
-              <div className="contact-vehicle"><h1 aria-label={`车牌号 ${vehicle.carPlate}`}><Plate>{vehicle.carPlate}</Plate></h1>{vehicle.label && <p>{vehicle.label}</p>}</div>
-            </div>
-            <div className="contact-actions">
-              {vehicle.notifyEnabled && <button className="btn btn-primary action-btn" onClick={handleNotify} disabled={pending !== null}><Icon name="bell" size={30}/><span>{pending === 'notify' ? '正在发送…' : '通知车主'}</span></button>}
-              {vehicle.callEnabled && <button className="btn btn-secondary action-btn" onClick={handleCall} disabled={pending !== null}><Icon name="phone" size={30}/><span>{pending === 'call' ? '正在打开…' : '拨打电话'}</span></button>}
+            <header className="contact-bay">
+              <ParkingBay />
+              <h1 aria-label={`车牌号 ${vehicle.carPlate}`}><Plate>{vehicle.carPlate}</Plate></h1>
+              {vehicle.label && <p>{vehicle.label}</p>}
+            </header>
+            <div className="contact-controls">
+              {vehicle.notifyEnabled && (
+                <details>
+                  <summary>
+                    <Icon name="edit" size={17} />
+                    {message.trim() ? '编辑留言' : '添加留言'}
+                    <span>{message.length ? `${message.length} / 200` : '选填'}</span>
+                    <Icon name="chevron" size={17} />
+                  </summary>
+                  <textarea aria-label="给车主留言，最多 200 字" value={message}
+                    onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={200}
+                    placeholder="您好，我的车被挡住了，麻烦挪一下。" />
+                </details>
+              )}
+              {vehicle.notifyEnabled && (
+                <button className="btn btn-primary" onClick={handleNotify} disabled={pending !== null}>
+                  <Icon name="bell" size={23} />{pending === 'notify' ? '正在发送…' : '通知车主'}
+                </button>
+              )}
+              {vehicle.callEnabled && (
+                <button className={`btn ${vehicle.notifyEnabled ? 'btn-secondary' : 'btn-primary'}`}
+                  onClick={handleCall} disabled={pending !== null}>
+                  <Icon name="phone" size={23} />{pending === 'call' ? '正在打开…' : '拨打电话'}
+                </button>
+              )}
               {!vehicle.notifyEnabled && !vehicle.callEnabled && <Feedback>车主暂未开启联系渠道。</Feedback>}
               {feedback && <Feedback tone={feedback.tone}>{feedback.text}</Feedback>}
-              {vehicle.notifyEnabled && <details className="message-box">
-                <summary>添加留言</summary>
-                <label><span className="sr-only">留言</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={200} placeholder="例如：您好，我的车被挡住了，麻烦挪一下。" /></label>
-                <span className="char-count">{message.length} / 200</span>
-              </details>}
             </div>
           </>
         )}
       </section>
-      <footer className="contact-footer"><Link to="/login">我是车主 <Icon name="arrow" size={15} /></Link></footer>
+      <Link to="/login">我是车主 <Icon name="arrow" size={16} /></Link>
     </main>
   );
 }

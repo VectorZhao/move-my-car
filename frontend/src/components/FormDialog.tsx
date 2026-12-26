@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './Interface';
 
@@ -6,7 +6,7 @@ export function FormDialog({ title, description, onClose, busy = false, children
   title: string; description?: string; onClose: () => void; busy?: boolean; children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();

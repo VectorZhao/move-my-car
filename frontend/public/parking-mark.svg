@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#18382e"/><path d="M15 44h-4v-9l4-5 5-12h24l5 12 4 5v9h-4M15 44h34M15 44v5m34-5v5M15 30h34M19 37h4m18 0h4" fill="none" stroke="#e6f4df" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="paint" x2=".5" y2="1"><stop stop-color="#34b99b"/><stop offset=".58" stop-color="#007966"/><stop offset="1" stop-color="#005345"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="19" fill="url(#paint)" stroke="#00584a" stroke-opacity=".45"/>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="none" stroke="#fff" stroke-opacity=".35"/>
+  <g fill="none" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M11 23v-6q0-5 5-5h6m31 29v6q0 5-5 5h-6" stroke="#98ffdf"/>
+    <path d="M18 40v-7l3-4 3-8h16l3 8 3 4v7H18zm3-11h22M20 43v-3m24 3v-3m-20-6h2m12 0h2" stroke="white"/>
+  </g>
+</svg>
