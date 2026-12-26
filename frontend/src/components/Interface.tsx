@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 
 const paths = {
+  grid: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
+  logout: 'M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m4-12 4 4-4 4m-6-4h14',
+  chevron: 'm9 5 7 7-7 7',
+  search: 'M16 16l4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+  eye: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  eyeOff: 'm3 3 18 18M10 6a11 11 0 0 1 12 6 14 14 0 0 1-3 4m-3 2a12 12 0 0 1-4 1c-6.5 0-10-7-10-7a15 15 0 0 1 4-4m4 2a3 3 0 0 0 4 4',
+  edit: 'm4 16-1 5 5-1L20 8l-4-4L4 16Zm9-9 4 4',
   car: 'M5 17H3v-4l2-2 2-5h10l2 5 2 2v4h-2M5 17h14M5 17v2m14-2v2M5 11h14M7 14h1m8 0h1',
   bell: 'M18 8a6 6 0 0 0-12 0c0 8-3 8-3 9h18c0-1-3-1-3-9m-8 12a2 2 0 0 0 4 0',
   phone: 'M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2-2-5Z',
@@ -35,26 +42,27 @@ export function Feedback({ children, tone = 'info' }: { children: ReactNode; ton
 
 export function ParkingArt() {
   return (
-    <svg className="parking-art" viewBox="0 0 520 330" fill="none" aria-hidden="true">
+    <svg className="parking-art" viewBox="0 0 520 340" fill="none" aria-hidden="true">
       <defs>
-        <pattern id="parking-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0v25" stroke="#6986FF" strokeOpacity=".25" /></pattern>
+        <pattern id="parking-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0v24" stroke="#B3D0BC" strokeOpacity=".11"/></pattern>
       </defs>
-      <path d="M0 0h520v330H0z" fill="url(#parking-grid)" />
-      <path d="M46 329V113h390v216M176 113v216m130-216v216" stroke="#89A0FF" strokeWidth="2" />
-      <path d="M176 329V113h130v216" stroke="#D7FA5A" strokeWidth="3" />
-      <path d="M0 75h510" stroke="#89A0FF" strokeWidth="2" strokeDasharray="18 13" />
-      <path d="M360 52h77m-14-13 14 13-14 13" stroke="#D7FA5A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <g transform="translate(192 121)">
-        <rect x="2" y="11" width="90" height="178" rx="29" fill="#14296A" />
-        <path d="M8 45V28C8 12 19 4 33 4h28c14 0 25 8 25 24v133c0 16-10 25-26 25H34c-16 0-26-9-26-25V45Z" fill="#D7FA5A" stroke="#F0FFB1" strokeWidth="2" />
-        <path d="M17 57l5-25c14-8 36-8 50 0l5 25c-18-3-42-3-60 0Zm2 85c18 3 38 3 56 0l-5 16c-13 5-33 5-46 0Z" fill="#192F62" />
-        <path d="M17 68v60m60-60v60" stroke="#526B2D" strokeWidth="3" />
-        <path d="M17 26l11-9m49 9-11-9M17 166l10 8m50-8-10 8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        <path d="M0 64h8m78 0h8" stroke="#D7FA5A" strokeWidth="5" strokeLinecap="round" />
+      <rect width="520" height="340" rx="24" fill="url(#parking-grid)"/>
+      <path d="M-8 74h536M-8 91h536" stroke="#9ABAA7" strokeOpacity=".28"/>
+      <path d="M0 82h520" stroke="#C8DCCB" strokeOpacity=".55" strokeDasharray="22 15"/>
+      <path d="M50 340V112h420v228M190 112v228m140-228v228" stroke="#A7C7B4" strokeOpacity=".42" strokeWidth="1.6"/>
+      <path d="M190 340V112h140v228" stroke="#B4E2A9" strokeWidth="2.5" strokeLinecap="round"/>
+      <g transform="translate(214 132)">
+        <rect x="4" y="8" width="88" height="180" rx="29" fill="#112720" opacity=".8"/>
+        <rect x="5" y="2" width="85" height="178" rx="27" fill="#B8DBAD" stroke="#E3F2D7" strokeWidth="2"/>
+        <path d="M14 55l8-29c14-7 39-7 52 0l7 29c-19-4-48-4-67 0Zm3 85c19 4 43 4 60 0l-4 15c-14 7-39 7-52 0Z" fill="#203C32"/>
+        <path d="M13 68v60m69-60v60" stroke="#709E76" strokeWidth="3"/>
+        <path d="M14 23l10-8m49 8-10-8M14 163l10 8m49-8-10 8" stroke="#EAF7DE" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M0 63h7m79 0h8" stroke="#B8DBAD" strokeWidth="5" strokeLinecap="round"/>
       </g>
-      <text x="73" y="307" fill="#9CB2FF" fontFamily="monospace" fontSize="16" letterSpacing="2">A–01</text>
-      <text x="333" y="307" fill="#9CB2FF" fontFamily="monospace" fontSize="16" letterSpacing="2">A–03</text>
-      <rect x="57" y="22" width="35" height="35" rx="7" stroke="#AFC0FF" /><text x="67" y="47" fill="#D7FA5A" fontFamily="monospace" fontWeight="bold" fontSize="23">P</text>
+      <text x="84" y="311" fill="#8FAE9A" fontFamily="monospace" fontSize="13" letterSpacing="2">A / 01</text>
+      <text x="364" y="311" fill="#8FAE9A" fontFamily="monospace" fontSize="13" letterSpacing="2">A / 03</text>
+      <g transform="translate(53 19)"><rect width="36" height="36" rx="9" stroke="#A2CDB0"/><text x="11" y="26" fontFamily="system-ui" fontWeight="700" fontSize="24" fill="#B8DBAD">P</text></g>
+      <path d="M410 37h48m-10-10 10 10-10 10" stroke="#B8DBAD" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   );
 }

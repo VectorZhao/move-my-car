@@ -8,7 +8,7 @@
 - 📱 **扫码提醒页**：扫码即可发送挪车提醒或一键获取车主电话，内置速率限制保护。
 - 🧾 **二维码输出**：车主控制台支持一键生成车辆分享链接的二维码，方便直接打印张贴。
 - 🧭 **后台控制台**：管理员查看所有车辆，复制/重置链接或删除异常数据。
-- 🪩 **现代 UI**：玻璃拟态 + 霓虹渐变风格，响应式布局，移动端也可舒适使用。
+- 🪩 **现代 UI**：统一墨绿与中性灰视觉，侧边导航、独立编辑弹窗、移动端联系卡与响应式表格；支持键盘操作及减少动态效果。
 - 📦 **Docker 一键部署**：`docker-compose` 同时拉起数据库、API 与前端，无需手工安装依赖。
 
 ## 目录结构
@@ -76,7 +76,7 @@ npm run dev
 
 ## 主要技术栈
 - **API**：Node.js 20、Express、Prisma ORM、SQLite、JWT、Zod 校验
-- **UI**：React 18、Vite、React Router、Axios、自定义玻璃拟态设计
+- **UI**：React 18、Vite、React Router、Axios、自定义响应式设计系统
 - **部署**：Docker、docker-compose、Nginx（前端静态资源，监听 5200）
 
 > Docker 部署默认数据在容器内 `/app/data/move-my-car.db`（挂载到当前目录的 `./data`），本地开发可用 `file:./data/move-my-car.db`，请做好备份或挂载到持久化存储。

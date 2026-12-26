@@ -12,6 +12,7 @@ const LoginPage: React.FC<{ mode?: LoginMode }> = ({ mode = 'user' }) => {
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const message = (location.state as { message?: string } | undefined)?.message;
@@ -42,21 +43,20 @@ const LoginPage: React.FC<{ mode?: LoginMode }> = ({ mode = 'user' }) => {
       <section className="signin-poster" aria-label="挪一下">
         <Brand />
         <div className="poster-copy">
-          <span className="eyebrow"><span className="status-dot" /> PARKING ASSIST</span>
-          <p>挪个车，<br />不用干等<span>。</span></p>
-          <span>车窗贴一张码，路人就能联系车主。</span>
+          <p>车窗一张码，<br />联系更简单<span>。</span></p>
+          <span>不用留电话，也能及时收到挪车提醒。</span>
         </div>
         <ParkingArt />
       </section>
       <section className="signin-side">
         <div className="signin-form">
           <div className="mobile-brand"><Brand /></div>
-          <span className="eyebrow"><Icon name={isAdminMode ? 'lock' : 'car'} size={17} /> {isAdminMode ? '管理后台' : '车主入口'}</span>
+
           <h1>{isAdminMode ? '管理员登录' : '欢迎回来'}</h1>
           <p className="muted">{isAdminMode ? '登录后管理车辆、分享链接和账号。' : '登录后管理车辆、通知方式和车窗二维码。'}</p>
           <form className="stack-form" onSubmit={handleSubmit}>
             <label><span>账号</span><input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={isAdminMode ? '管理员账号' : '请输入车主账号'} autoComplete="username" autoCapitalize="none" required /></label>
-            <label><span>密码</span><input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="请输入密码" autoComplete="current-password" required /></label>
+            <div className="field"><label htmlFor="login-password">密码</label><span className="password-field"><input id="login-password" value={password} onChange={(e) => setPassword(e.target.value)} type={showPassword ? 'text' : 'password'} placeholder="请输入密码" autoComplete="current-password" required /><button type="button" className="btn btn-ghost icon-btn" aria-label={showPassword ? '隐藏密码' : '显示密码'} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}><Icon name={showPassword ? 'eyeOff' : 'eye'} size={19}/></button></span></div>
             {error && <Feedback tone="error">{error}</Feedback>}
             {!error && message && <Feedback>{message}</Feedback>}
             <button className="btn btn-primary" disabled={loading} type="submit">{loading ? '正在登录…' : '登录'}<Icon name="arrow" /></button>
